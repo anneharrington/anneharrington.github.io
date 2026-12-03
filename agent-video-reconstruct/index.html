@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Agentic Video Reconstruction</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  /* One centred reading column, the same look as the Agentic Video Inversion post: white page, ink text, teal links,
+     each result a full-width video with a short caption. Light only, like that page and its videos. */
+  :root {
+    --bg: #ffffff; --ink: #1b1f24; --gray: #5f6873; --line: #e3e7ec; --soft: #f4f6f8;
+    --accent: #0e7490; --flag: #b45309; --flag-soft: #fff7ed; --flag-line: #fde3c3;
+    --col: 960px; --text: 720px;
+    --sans: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 17px; line-height: 1.65;
+         -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); }
+  .draft { background: var(--flag-soft); color: var(--flag); font-size: 13px; text-align: center;
+           padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px));
+           padding-right: max(16px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--flag-line); }
+  .wrap { max-width: var(--col); margin: 0 auto; padding-block: 0 72px;
+          padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  header { text-align: center; padding-top: 56px; }
+  h1 { font-size: clamp(30px, 4.4vw, 44px); line-height: 1.15; font-weight: 600; margin: 0 0 20px; letter-spacing: -0.01em;
+       text-wrap: balance; }
+  .authors { font-size: 19px; margin: 0 auto; }
+  .authors span { color: var(--accent); white-space: nowrap; }
+  .authors sup, .affil sup { font-size: 0.65em; }
+  .affil { color: var(--gray); font-size: 15px; margin: 4px auto 0; }
+  .question { font-size: 24px; line-height: 1.4; font-weight: 500; max-width: 640px; margin: 44px auto 0; text-align: center;
+              text-wrap: balance; }
+  .options { list-style: none; padding: 0; margin: 18px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .options button { border: 1px solid var(--line); background: var(--soft); border-radius: 999px; padding: 6px 16px;
+                    font: inherit; font-size: 17px; color: var(--ink); cursor: pointer;
+                    transition: border-color .15s, background .15s, color .15s; }
+  .options button:hover { border-color: var(--accent); }
+  .options button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .options button.on { border-color: var(--accent); background: var(--accent); color: var(--bg); }
+  section { padding-top: 64px; }
+  section.intro { padding-top: 32px; }
+  section figure + p { margin-top: 40px; }
+  .results figure + p { margin-top: 48px; }
+  h2 { font-size: 28px; font-weight: 600; margin: 0 auto 14px; max-width: var(--text); letter-spacing: -0.01em; text-wrap: balance; }
+  p { margin: 0 auto 16px; max-width: var(--text); }
+  figure { margin: 24px 0 0; }
+  figure video { width: 100%; height: auto; display: block; background: var(--soft); border-radius: 8px; }
+  figcaption { color: var(--gray); font-size: 14px; line-height: 1.5; max-width: var(--text); margin: 10px auto 0; }
+  .pending { display: block; max-width: var(--text); margin: 8px auto 0; background: var(--flag-soft); color: var(--flag);
+             border: 1px solid var(--flag-line); border-radius: 6px; padding: 6px 12px; font-size: 14px; }
+  details.prompts { max-width: var(--text); margin: 10px auto 0; font-size: 14px; }
+  details.prompts summary { color: var(--accent); cursor: pointer; width: fit-content; }
+  .prompts .key { color: var(--gray); margin: 10px 0 0; }
+  .prompts h3 { font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
+  .prompts pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflow-y: auto;
+                 background: var(--soft); border-radius: 6px; padding: 12px 14px; font: 13px/1.55 ui-monospace, "SF Mono", Menlo, monospace; }
+  .mail { color: var(--accent); user-select: all; }
+  .refs { font-size: 15px; color: var(--gray); }
+  .refs ol { max-width: var(--text); margin: 0 auto; padding-left: 22px; }
+  .refs li { margin-bottom: 6px; }
+  .cite pre { max-width: var(--text); margin: 0 auto; overflow-x: auto; background: var(--soft); border-radius: 6px;
+              padding: 14px 16px; font: 13px/1.55 ui-monospace, "SF Mono", Menlo, monospace; }
+  @media (max-width: 520px) { body { font-size: 16px; } .question { font-size: 20px; } .options button { font-size: 15px; } h2 { font-size: 24px; } }
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <h1>Agentic Video Reconstruction</h1>
+    <p class="authors"><span>Anne Harrington<sup>1</sup></span>, <span>A. Sophia Koepke<sup>1,2,3</sup></span>, <span>Alexei A. Efros<sup>1</sup></span></p>
+    <p class="affil"><sup>1</sup>UC Berkeley &nbsp;·&nbsp; <sup>2</sup>University of Tübingen, Tübingen AI Center &nbsp;·&nbsp; <sup>3</sup>Technical University of Munich, MCML</p>
+    <p class="question">What does it take to get a video generative model to reconstruct a real input video?</p>
+    <ul class="options" data-video="wheel-one-input"><li><button type="button" data-t="0">A text prompt?</button></li><li><button type="button" data-t="10">A single video frame?</button></li><li><button type="button" data-t="19.6">A sketch?</button></li></ul>
+  </header>
+
+  <figure data-prompts="wheel-one-input">
+    <video src="media/thread/wheel-one-input-clean.mp4" poster="media/posters/thread/wheel-one-input-clean.jpg" muted playsinline loop preload="none" controls></video>
+    <details class="prompts"><summary>Show full prompts</summary></details>
+  </figure>
+
+  <section class="intro">
+    <p>In the video above, a video generator reconstructs a real clip of a water wheel from one input at a time. The input is a text description, a single frame or a line drawing, each written or chosen by an agent. Surprisingly, text alone does
+      pretty well, as the <a href="https://arxiv.org/abs/2405.07987">Platonic Representation Hypothesis</a> [2] would
+      suggest. A text-only reconstruction, however, misses all the charming
+      details of the scene. This limit was noted in Koepke et al.'s <a href="https://arxiv.org/abs/2604.18572">Back into
+      Plato's Cave</a> [1]. Adding a single frame captures these details surprisingly well, while a sketch captures the motion.
+      Below, all three inputs are combined.</p>
+    <figure data-prompts="wheel-all-three">
+      <video src="media/thread/wheel-all-three-clean.mp4" poster="media/posters/thread/wheel-all-three-clean.jpg" muted playsinline loop preload="none" controls></video>
+      <details class="prompts"><summary>Show full prompts</summary></details>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Approach</h2>
+    <figure>
+      <video src="media/thread/approach-clean.mp4" poster="media/posters/thread/approach-clean.jpg" muted playsinline loop preload="none" controls></video>
+    </figure>
+    <p>An agent (for example, Gemini 4 Neon) watches the target real video. It then writes conditioning inputs for a video generator (for example, Gemini Omni 1.2 Flash) to reconstruct it. For text, the agent writes a prompt. For a single frame, it picks one frame from the video. For a drawing, it makes a code-based drawing that plays
+      as a reference video. We do this for three rounds. In each round the agent studies the clip with its own tools, such as frame grids, crops and fitted shapes. It then compares the generated video with the real one and revises its inputs.
+      After three rounds it submits the round it judges closest.</p>
+  </section>
+
+  <section class="results">
+    <h2>Drawing strategies</h2>
+    <p>The agent can also take different strategies for drawing, and each one conveys a different level of detail. For a line drawing, the agent draws with simple lines. For a 3D drawing, it writes a three.js file. Below, on a clip of a puppy in the snow, each drawing is paired with a real frame the agent picks. The clip is from Meta's SA-V dataset.</p>
+    <figure data-prompts="puppy-draw-pick">
+      <video src="media/thread/puppy-draw-pick.mp4" poster="media/posters/thread/puppy-draw-pick.jpg" muted playsinline loop preload="none" controls></video>
+      <details class="prompts"><summary>Show full prompts</summary></details>
+    </figure>
+  </section>
+
+  <section class="results">
+    <h2>Agents</h2>
+    <p>Stronger agents produce better conditioning. Below, three agents write a text prompt for the same clip of waves, one after another (Gemini 3.8 Flash, then Gemini 4 Hydrogen, then Gemini 4 Neon). All three prompts go to the same video generator.</p>
+    <ul class="options" data-video="waves-agents-steps"><li><button type="button" data-t="0">Gemini 3.8 Flash</button></li><li><button type="button" data-t="10">Gemini 4 Hydrogen</button></li><li><button type="button" data-t="19.6">Gemini 4 Neon</button></li></ul>
+    <figure data-prompts="waves-agents-steps">
+      <video src="media/thread/waves-agents-steps.mp4" poster="media/posters/thread/waves-agents-steps.jpg" muted playsinline loop preload="none" controls></video>
+      <details class="prompts"><summary>Show full prompts</summary></details>
+    </figure>
+  </section>
+
+  <section class="results">
+    <h2>A film scene</h2>
+    <p>We can also reconstruct a film scene. Below is a shot from <i>Titanic</i> (1997). We reconstruct it from text only, a single frame with a short text, a line drawing with a short text, and all three combined
+      with the agent's full text. Every panel is cropped to 4:5 with one fixed, centred box.</p>
+    <figure data-prompts="titanic">
+      <video src="media/thread/titanic.mp4" poster="media/posters/thread/titanic.jpg" muted playsinline loop preload="none" controls></video>
+      <details class="prompts"><summary>Show full prompts</summary></details>
+    </figure>
+  </section>
+
+  <section class="results">
+    <h2>Videos never posted online</h2>
+    <p>Finally, we show that reconstruction is also possible for videos that have not been posted on the internet. Below is another shot of the water wheel we filmed ourselves. We reconstruct it from each input on its own and then from all three together. The agent and the generator are the same as above.</p>
+    <figure data-prompts="wheel-public-steps">
+      <video src="media/thread/wheel-public-steps-clean.mp4" poster="media/posters/thread/wheel-public-steps-clean.jpg" muted playsinline loop preload="none" controls></video>
+      <details class="prompts"><summary>Show full prompts</summary></details>
+    </figure>
+  </section>
+
+  <section>
+    <h2>Coming soon</h2>
+    <p>The paper and code are coming soon. Please reach out to
+      <span class="mail">anneko@berkeley.edu</span>.</p>
+  </section>
+
+  <section class="refs">
+    <h2>References</h2>
+    <ol>
+      <li>A. Sophia Koepke, Daniil Zverev, Shiry Ginosar, Alexei A. Efros. <a href="https://arxiv.org/abs/2604.18572">Back into
+        Plato's Cave: Examining Cross-modal Representational Convergence at Scale</a>. 2026.</li>
+      <li>Minyoung Huh, Brian Cheung, Tongzhou Wang, Phillip Isola. <a href="https://arxiv.org/abs/2405.07987">The Platonic
+        Representation Hypothesis</a>. ICML 2024.</li>
+    </ol>
+  </section>
+
+  <section class="cite">
+    <h2>Citation</h2>
+    <pre>@misc{harrington2026agenticvideoreconstruction,
+  title        = {Agentic Video Reconstruction},
+  author       = {Harrington, Anne and Koepke, A. Sophia and Efros, Alexei A.},
+  year         = {2026},
+  month        = dec,
+  howpublished = {\url{https://anneharrington.github.io/agent-video-reconstruct/}},
+  note         = {Blog post}
+}</pre>
+  </section>
+</div>
+
+<script>
+  // Videos load only near the screen and play while shown (the same rule as the inversion post).
+  (() => {
+    const vids = document.querySelectorAll("video");
+    if (!("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      const v = e.target;
+      if (e.isIntersecting) v.play().catch(() => {}); else if (!v.paused) v.pause();
+    }), { threshold: 0.2 });
+    vids.forEach(v => io.observe(v));
+  })();
+
+  // "Show full prompts": the exact text prompt Omni got for each panel, in the video's order (from _build/prompts.py).
+  (() => {
+    let data = null;
+    document.querySelectorAll("figure[data-prompts] details.prompts").forEach(d => d.addEventListener("toggle", async () => {
+      if (!d.open || d.dataset.done) return;
+      d.dataset.done = "1";
+      const add = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; d.appendChild(e); };
+      try {
+        data = data || await fetch("media/thread/prompts-clean.json").then(r => { if (!r.ok) throw r.status; return r.json(); });
+      } catch (e) { add("p", "key", "The prompts could not be loaded."); delete d.dataset.done; return; }
+      add("p", "key", "In a prompt, <IMAGE_REF_0> is the single frame and <VIDEO_0> is the drawing. Inputs with no text from the agent get one fixed sentence.");
+      for (const x of data[d.closest("figure").dataset.prompts] || []) { add("h3", "", x.label); add("pre", "", x.prompt); }
+    }));
+  })();
+  // Each row of option chips (the three inputs at the top, the three agents) jumps its video to that segment (10 s
+  // segments, 0.4 s crossfades, so they start at 0, 9.6 and 19.2 s; the jump lands just after each fade). The chip for
+  // the segment on screen is lit.
+  document.querySelectorAll(".options[data-video]").forEach(ul => {
+    const fig = document.querySelector(`figure[data-prompts="${ul.dataset.video}"]`);
+    const v = fig && fig.querySelector("video");
+    if (!v) return;
+    const bs = [...ul.querySelectorAll("button")];
+    const ends = [9.8, 19.4, Infinity];   // segment boundaries, mid-fade
+    const light = () => { const i = ends.findIndex(e => v.currentTime < e);
+      bs.forEach((b, k) => { const on = k === i && v.currentTime > 0; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); };
+    v.addEventListener("timeupdate", light);
+    v.addEventListener("seeked", light);
+    bs.forEach(b => b.addEventListener("click", () => {
+      const go = () => { v.currentTime = +b.dataset.t || 0.01; v.play().catch(() => {}); };
+      if (v.readyState >= 1) go(); else { v.preload = "auto"; v.addEventListener("loadedmetadata", go, { once: true }); v.load(); }
+      fig.scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
+  });
+</script>
+</body>
+</html>
